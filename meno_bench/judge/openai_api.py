@@ -3,7 +3,6 @@ from openai import OpenAI, AsyncOpenAI
 from meno_bench.judge.proxy import get_http_client, get_async_http_client
 from meno_bench.settings import OpenAIJudgeSettings
 
-
 class OpenAIAPINetworkModel(DeepEvalBaseLLM):
     def __init__(self, base_url: str, model_name: str, api_key: str, proxy: str | None = None):
         self.model_name = model_name
@@ -16,27 +15,24 @@ class OpenAIAPINetworkModel(DeepEvalBaseLLM):
         return self
 
     def generate(self, prompt: str) -> str:
-        return (
-            self.client.completions.create(
-                model=self.model_name,
-                prompt=prompt,
-                max_tokens=1000,
-                temperature=0.1,
-                top_p=0.95,
-            )
-            .choices[0]
-            .text
-        )
-
-    async def a_generate(self, prompt: str) -> str:
-        resp = await self.async_client.completions.create(
+        resp = self.client.chat.completions.create(
             model=self.model_name,
-            prompt=prompt,
+            messages=[{"role": "user", "content": prompt}],
             max_tokens=1000,
             temperature=0.1,
             top_p=0.95,
         )
-        return resp.choices[0].text
+        return resp.choices[0].message.content
+
+    async def a_generate(self, prompt: str) -> str:
+        resp = await self.async_client.chat.completions.create(
+            model=self.model_name,
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000,
+            temperature=0.1,
+            top_p=0.95,
+        )
+        return resp.choices[0].message.content
 
     def get_model_name(self):
         return self.model_name
